@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- ====================================================================
+     PAINEL VP — JUSTIÇA DO TRABALHO  —  GUIA PARA A EQUIPE DE TI
+     --------------------------------------------------------------------
+     Este arquivo (.html) contém APENAS A ESTRUTURA da página.
+     Ele depende de 4 recursos externos, carregados na ordem abaixo:
+
+       1) Chart.js (CDN) .......... biblioteca de gráficos.
+       2) precedentes-dados.js .... BASE DE DADOS (variável PRECEDENTES_REAIS).
+                                    É GERADA AUTOMATICAMENTE pelo ETL
+                                    "etl_consolidar_precedentes.py", que lê as
+                                    pastas em SISTEMA-PDPJ/dados_extraidos/.
+                                    >> PARA ATUALIZAR OS DADOS: basta rodar o ETL
+                                       de novo; este arquivo é regerado e o painel
+                                       passa a mostrar os dados novos SEM ALTERAR
+                                       o HTML, o CSS ou o JS.
+       3) painel-vp-jt.css ..... ESTILO (aparência do painel).
+       4) painel-vp-jt.js ...... LÓGICA (filtros, tabela, gráficos).
+
+     Resumindo a separação (padrão de 3 camadas):
+       HTML = estrutura  |  CSS = aparência  |  JS = comportamento
+     ==================================================================== -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vice-Presidência da Justiça do Trabalho — Gestão de Precedentes</title>
+<!-- 1) Biblioteca de gráficos (Chart.js) — externa, via CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- 2) BASE DE DADOS (gerada pelo ETL). Rode o ETL para atualizar. -->
+<script src="precedentes-dados.js"></script>
+<script src="painel-core.js"></script>
+<!-- 3) ESTILO do painel (cores, layout, responsividade) -->
+<link rel="stylesheet" href="painel-vp-jt.css">
+</head>
+<body class="view-advogado">
+
+<!-- ===== APP BAR ===== -->
+<header class="appbar">
+  <div class="brand">
+    <div class="scales" style="background:#c7972f">&#9878;</div>
+    <div><h1>Vice-Presidência da Justiça do Trabalho</h1>
+    <small>Gestão de Admissibilidade &middot; Aplicação de Teses &middot; TST &middot; 24 TRTs</small></div>
+  </div>
+  <div class="gsearch">
+    <span class="ico">&#128269;</span>
+    <input id="gsearch" type="text" placeholder="Buscar por tema, tese, assunto, número de processo, súmula...">
+  </div>
+  <div class="views">
+    <button data-view="cidadao">&#128100; Cidadão</button>
+    <button data-view="advogado" class="on">&#9878; Advogado</button>
+    <button data-view="gerencial">&#128202; Gerencial</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ===== SIDEBAR FILTROS ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="fhead"><b>Filtros</b><button id="clearAll">Limpar tudo</button></div>
+
+    <div style="padding:12px 14px">
+
+      <!-- TOGGLES SIM/NÃO -->
+      <div style="margin-bottom:12px">
+        <div style="font-size:10.5px;color:var(--muted);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px">Trânsito em julgado?</div>
+        <div class="pbi-toggle" data-tog="trans">
+          <button data-v="">Todos</button>
+          <button data-v="sim">SIM</button>
+          <button data-v="nao">NÃO</button>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:10.5px;color:var(--muted);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px">Repercussão Geral?</div>
+        <div class="pbi-toggle" data-tog="repg">
+          <button data-v="">Todos</button>
+          <button data-v="sim">SIM</button>
+          <button data-v="nao">NÃO</button>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:10.5px;color:var(--muted);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px">Tese firmada?</div>
+        <div class="pbi-toggle" data-tog="tese">
+          <button data-v="">Todos</button>
+          <button data-v="sim">SIM</button>
+          <button data-v="nao">NÃO</button>
+        </div>
+      </div>
+
+      <!-- DROPDOWNS POWER BI -->
+      <div class="pbi-dd" data-pbi="tema"><button class="pbi-btn"><div><div class="pbi-label">Tema nº</div><div class="pbi-val">Todos</div></div></button></div>
+      <div class="pbi-dd" data-pbi="paradigma"><button class="pbi-btn"><div><div class="pbi-label">Processo paradigma</div><div class="pbi-val">Todos</div></div></button></div>
+      <div class="pbi-dd" data-pbi="tribunal"><button class="pbi-btn"><div><div class="pbi-label">Tribunal</div><div class="pbi-val">Todos</div></div></button></div>
+      <div class="pbi-dd" data-pbi="tipo"><button class="pbi-btn"><div><div class="pbi-label">Tipo de precedente</div><div class="pbi-val">Todos</div></div></button></div>
+      <div class="pbi-dd" data-pbi="status"><button class="pbi-btn"><div><div class="pbi-label">Andamento / Status</div><div class="pbi-val">Todos</div></div></button></div>
+      <div class="pbi-dd" data-pbi="ramo"><button class="pbi-btn"><div><div class="pbi-label">Ramo do direito</div><div class="pbi-val">Todos</div></div></button></div>
+      <div class="pbi-dd" data-pbi="relator"><button class="pbi-btn"><div><div class="pbi-label">Relator(a)</div><div class="pbi-val">Todos</div></div></button></div>
+      <div class="pbi-dd" data-pbi="descricao"><button class="pbi-btn"><div><div class="pbi-label">Descrição (título)</div><div class="pbi-val">Todos</div></div></button></div>
+
+      <!-- elementos invisíveis para reusar a lógica antiga (filtros ocultos) -->
+      <div style="display:none">
+        <div id="f-tipo"></div><div id="f-segmento"></div>
+        <input id="tribSearch"><div id="f-tribunal"></div>
+        <select id="f-uf"></select><select id="f-orgao"></select>
+        <input id="f-relator"><datalist id="relatores"></datalist>
+        <div id="f-ramo"></div><select id="f-assunto"></select>
+        <div id="f-status"></div>
+        <select id="f-tese"><option value=""></option><option value="sim"></option><option value="nao"></option></select>
+        <select id="f-susp"><option value=""></option><option value="sim"></option><option value="nao"></option></select>
+        <input type="checkbox" id="f-modulacao">
+        <select id="f-sitdet"></select>
+        <select id="f-datacampo"></select><input type="date" id="f-de"><input type="date" id="f-ate">
+        <input type="number" id="f-sobrestados">
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== CONTEÚDO ===== -->
+  <main class="content">
+
+    <!-- CIDADÃO -->
+    <section id="view-cidadao" style="display:none">
+      <div class="hero">
+        <h2>Descubra como a Justiça já decidiu</h2>
+        <p>Pesquise decisões que valem para todos os casos iguais ao seu &mdash; em linguagem simples.</p>
+        <div class="herosearch">
+          <span class="ico">&#128269;</span>
+          <input id="cidsearch" type="text" placeholder="Ex.: cobrança de IPTU, plano de saúde, juros do banco...">
+        </div>
+        <div class="qchips" id="cid-ramos"></div>
+      </div>
+      <div class="cid-wrap">
+        <label class="cid-toggle"><input type="checkbox" id="cid-valendo"> Mostrar apenas decisões que já estão valendo</label>
+        <div id="cid-results"></div>
+      </div>
+    </section>
+
+    <!-- ADVOGADO -->
+    <section id="view-advogado">
+      <div class="databar" style="background:#e8f5ee;border-color:#a5d6ba;color:#0a4a30">&#9878; <b>Vice-Presidência da Justiça do Trabalho</b> &mdash; <b id="dbcount">1.500</b> precedentes JT + correlações STF/STJ. <a href="Painel-Precedentes-Qualificados.html" style="font-weight:700;color:#0a4a30">&larr; Nacional</a> &middot; <a href="Painel-JT.html" style="font-weight:700;color:#0a4a30">JT</a> &middot; <a href="Painel-VicePresidencia.html" style="font-weight:700;color:#0a4a30">VP geral</a></div>
+      <div class="toolbar">
+        <span class="cnt"><b id="rc">0</b> precedentes encontrados</span>
+        <div class="sp"></div>
+        <select class="sortsel" id="sortsel">
+          <option value="recentes">Mais recentes</option>
+          <option value="antigos">Mais antigos</option>
+          <option value="tema">Nº do tema</option>
+          <option value="sobrestados">Mais processos sobrestados</option>
+        </select>
+        <label class="tbtn" style="margin:0"><input type="file" id="importJson" accept=".json" hidden>&#128229; Importar precedentes</label>
+        <button class="tbtn" id="downloadModelo">&#128190; Baixar modelo JSON</button>
+        <button class="tbtn solid" id="exportCsv">&#11015;&#65039; Exportar CSV</button>
+      </div>
+      <div class="chips" id="activeChips"></div>
+      <div id="adv-results"></div>
+    </section>
+
+    <!-- GERENCIAL -->
+    <section id="view-gerencial" style="display:none">
+      <div class="kpis7" id="kpis"></div>
+
+      <div class="dashtitle">🎯 Operacional Vice-Presidência</div>
+      <div class="grid2">
+        <div class="panel xtall"><h4>📗 Fila de aplicação imediata (trânsito + tese + sobrestados)</h4>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Temas prontos para destrava — aplique a tese e libere processos sobrestados.</div>
+          <table class="gtable" id="vpAplicar"></table></div>
+        <div class="panel xtall"><h4>📡 Radar de julgamento iminente</h4>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Acórdão publicado, aguardando trânsito — prepare retratação.</div>
+          <table class="gtable" id="vpRadar"></table></div>
+      </div>
+
+      <div class="dashtitle">⏸️ Sobrestamento ativo e atenção</div>
+      <div class="grid2">
+        <div class="panel xtall"><h4>⏸️ Suspensão vigente — temas que sobrestam processos</h4>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Recursos em tribunais de origem devem aguardar — mantenha controle.</div>
+          <table class="gtable" id="vpSobrest"></table></div>
+        <div class="panel xtall"><h4>🔄 Modulação de efeitos — atenção temporal</h4>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Aplicação só vale a partir da data definida pelo tribunal.</div>
+          <table class="gtable" id="vpModul"></table></div>
+      </div>
+
+      <div class="dashtitle">📅 Calendário e revisão</div>
+      <div class="grid2">
+        <div class="panel xtall"><h4>📅 Julgados nos últimos 90 dias</h4>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Janela para juízo de retratação dos recursos já enviados.</div>
+          <table class="gtable" id="vpRecente"></table></div>
+        <div class="panel xtall"><h4>📕 Cuidado: temas em revisão</h4>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">A tese pode mudar — não consolide aplicação sem verificar.</div>
+          <table class="gtable" id="vpRevisao"></table></div>
+      </div>
+
+      <div class="dashtitle">Distribuição institucional</div>
+      <div class="grid2">
+        <div class="panel tall"><h4>🏛️ Top 15 tribunais por volume</h4><div class="cv"><canvas id="chTrib"></canvas></div></div>
+        <div class="panel tall"><h4>⚖️ Por segmento de justiça</h4><div class="cv"><canvas id="chSeg"></canvas></div></div>
+      </div>
+
+      <div class="dashtitle">Classificação jurídica</div>
+      <div class="grid2">
+        <div class="panel tall"><h4>📚 Ramo do direito</h4><div class="cv"><canvas id="chRamo"></canvas></div></div>
+        <div class="panel tall"><h4>📂 Tipo de precedente</h4><div class="cv"><canvas id="chTipo"></canvas></div></div>
+      </div>
+
+      <div class="dashtitle">Pipeline de julgamento</div>
+      <div class="grid2">
+        <div class="panel tall"><h4>🚦 Funil de status (pipeline)</h4><div class="cv"><canvas id="chStatus"></canvas></div></div>
+        <div class="panel tall"><h4>📅 Evolução anual (afetação × julgamento)</h4><div class="cv"><canvas id="chAno"></canvas></div></div>
+      </div>
+
+      <div class="dashtitle">Rankings e destaques</div>
+      <div class="grid3">
+        <div class="panel xtall"><h4>👨‍⚖️ Top 15 relatores</h4><div class="ranking" id="rkRel"></div></div>
+        <div class="panel xtall"><h4>📜 Top 15 legislações citadas</h4><div class="ranking" id="rkLeg"></div></div>
+        <div class="panel xtall"><h4>🎯 Top tribunais com mais sobrestados</h4><div class="ranking" id="rkSobr"></div></div>
+      </div>
+
+      <div class="dashtitle">Análise temporal e qualitativa</div>
+      <div class="grid2">
+        <div class="panel tall"><h4>⏱️ Tempo médio até julgamento (anos) — por tipo</h4><div class="cv"><canvas id="chTempo"></canvas></div></div>
+        <div class="panel tall"><h4>✅ Tese firmada × tipo de precedente</h4><div class="cv"><canvas id="chTese"></canvas></div></div>
+      </div>
+
+      <div class="dashtitle">Atenção operacional</div>
+      <div class="panel"><h4>⚠️ Gargalos — 12 temas afetados aguardando julgamento com mais processos sobrestados</h4>
+        <table class="gtable" id="gargalos"></table></div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div class="panel"><h4>🔄 Modulação de efeitos</h4>
+          <div id="painelModulacao" style="font-size:13px;color:var(--navy);line-height:1.7;padding:8px 0"></div></div>
+        <div class="panel"><h4>📊 Cobertura geográfica (UFs)</h4>
+          <div id="painelUf" style="font-size:12px;padding:4px 0"></div></div>
+      </div>
+    </section>
+
+    <div class="foot">Painel Nacional de Precedentes Qualificados &middot; protótipo navegável &middot;
+      filtros construídos sobre dados reais do PDPJ (92 tribunais)</div>
+  </main>
+</div>
+
+<!-- ===== DRAWER DETALHE ===== -->
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer"></div>
+
+<!-- 4) LÓGICA do painel (filtros, tabela e gráficos) -->
+<script src="painel-vp-jt.js"></script>
+</body>
+</html>

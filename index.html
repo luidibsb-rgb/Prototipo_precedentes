@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painéis de Precedentes Qualificados — Homologação</title>
+<style>
+  :root{ --navy:#10243f; --navy2:#1b3a63; --accent:#2f6fed; --line:#e1e5ee; --muted:#6c7689; --bg:#eef1f6; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:#1a2333; }
+  header{ background:linear-gradient(110deg,var(--navy),var(--navy2)); color:#fff; padding:26px 24px; }
+  header h1{ margin:0; font-size:20px; }
+  header p{ margin:6px 0 0; font-size:13px; opacity:.85; }
+  .wrap{ max-width:900px; margin:0 auto; padding:26px 18px 60px; }
+  .aviso{ background:#fff7e6; border:1px solid #f0dca8; color:#8a6a16; border-radius:10px;
+          padding:12px 16px; font-size:13px; margin-bottom:22px; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+  .card{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px;
+         display:flex; flex-direction:column; gap:10px; text-decoration:none; color:inherit;
+         transition:.15s; }
+  .card:hover{ transform:translateY(-2px); box-shadow:0 6px 18px rgba(16,36,63,.12); border-color:var(--accent); }
+  .card h2{ margin:0; font-size:16px; color:var(--navy); }
+  .card p{ margin:0; font-size:12.5px; color:var(--muted); flex:1; }
+  .card .abrir{ font-size:13px; font-weight:700; color:var(--accent); }
+  .foot{ margin-top:30px; font-size:12px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚖️ Painéis de Precedentes Qualificados</h1>
+  <p>Ambiente de homologação · dados do BNP/PDPJ</p>
+</header>
+<div class="wrap">
+  <div class="aviso">🔎 <b>Versão para homologação.</b> Os dados são um retrato (snapshot) para validação — não refletem atualização em tempo real.</div>
+  <div class="grid">
+    <a class="card" href="Painel-Precedentes-Qualificados.html">
+      <h2>Painel Nacional</h2>
+      <p>Visão unificada do Judiciário — todos os tipos de precedente.</p>
+      <span class="abrir">Abrir →</span>
+    </a>
+    <a class="card" href="Painel-JT.html">
+      <h2>Justiça do Trabalho</h2>
+      <p>Precedentes qualificados no âmbito da JT.</p>
+      <span class="abrir">Abrir →</span>
+    </a>
+    <a class="card" href="Painel-VicePresidencia.html">
+      <h2>Vice-Presidência (GVP)</h2>
+      <p>Gestão operacional: admissibilidade, sobrestamento e aplicação de teses.</p>
+      <span class="abrir">Abrir →</span>
+    </a>
+    <a class="card" href="Painel-VP-JT.html">
+      <h2>VP — Justiça do Trabalho</h2>
+      <p>Gestão da Vice-Presidência no contexto da JT.</p>
+      <span class="abrir">Abrir →</span>
+    </a>
+  </div>
+  <div class="foot">Protótipo navegável · uso interno para homologação</div>
+</div>
+</body>
+</html>
